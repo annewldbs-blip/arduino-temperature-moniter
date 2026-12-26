@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>아두이노 실시간 온도 모니터링</title>
+  <style>
+    :root {
+      --bg: #f3f6fa;
+      --card: #ffffff;
+      --text: #16202a;
+      --muted: #5c6b7a;
+      --border: #dfe6ee;
+      --primary: #1d63ed;
+      --primary-hover: #154ec0;
+      --danger: #d92d20;
+      --danger-bg: #fef3f2;
+      --danger-border: #fecdca;
+      --ok: #067647;
+      --ok-bg: #ecfdf3;
+      --ok-border: #abefc6;
+      --warn: #b54708;
+      --warn-bg: #fffaeb;
+      --radius: 14px;
+      --shadow: 0 4px 18px rgba(16, 24, 40, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    /* 로그인 화면 */
+    .login-wrapper {
+      min-height: calc(100vh - 32px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .login-title {
+      margin: 0 0 8px 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+
+    .login-desc {
+      margin: 0 0 20px 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .input-control {
+      width: 100%;
+      height: 44px;
+      padding: 0 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.98rem;
+      color: var(--text);
+      background: #fff;
+    }
+
+    .input-control:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 42px;
+      padding: 0 16px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      width: 100%;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-connect {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-connect:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: #eef2f7;
+      color: var(--text);
+    }
+
+    .btn-secondary:hover {
+      background: #e2e8f0;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .msg-box {
+      margin-top: 12px;
+      font-size: 0.86rem;
+      min-height: 20px;
+      color: var(--danger);
+      line-height: 1.4;
+    }
+
+    .msg-box.info {
+      color: var(--ok);
+    }
+
+    /* 대시보드 */
+    .dashboard {
+      display: none;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+
+    .topbar-left h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .topbar-sub {
+      margin-top: 4px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+
+    .badge-disconnected {
+      background: #f2f4f7;
+      color: #475467;
+      border-color: #d0d5dd;
+    }
+
+    .badge-connected {
+      background: var(--ok-bg);
+      color: var(--ok);
+      border-color: var(--ok-border);
+    }
+
+    /* 경고 배너 */
+    .alert-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: var(--danger);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 16px;
+      font-weight: 700;
+      font-size: 0.96rem;
+    }
+
+    .alert-banner.active {
+      display: flex;
+    }
+
+    /* 메인 그리드 (PC 3열 / 태블릿 2열 / 모바일 1열) */
+    .grid-cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+
+    .card-title {
+      margin: 0 0 12px 0;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .temp-readout {
+      font-size: 2.4rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      margin: 4px 0 8px 0;
+    }
+
+    .temp-readout.over {
+      color: var(--danger);
+    }
+
+    .status-pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      background: var(--ok-bg);
+      color: var(--ok);
+    }
+
+    .status-pill.over {
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    .meta-line {
+      margin-top: 10px;
+      font-size: 0.84rem;
+      color: var(--muted);
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
+    .inline-form {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-top: 6px;
+    }
+
+    .inline-form .input-control {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .inline-form .btn {
+      flex-shrink: 0;
+    }
+
+    /* 기록 테이블 */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 520px;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 700;
+      background: #f8fafc;
+    }
+
+    /* 아두이노 연결 모달 창 */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(16, 24, 40, 0.55);
+      z-index: 999;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 480px;
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: 0 12px 32px rgba(16, 24, 40, 0.22);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    .baud-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 960px) {
+      .grid-cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 600px) {
+      .app-shell {
+        padding: 10px;
+      }
+      .grid-cards {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      .card {
+        padding: 14px;
+      }
+      .temp-readout {
+        font-size: 2rem;
+      }
+      .topbar {
+        padding: 12px 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 로그인 화면 -->
+    <section id="loginView" class="login-wrapper">
+      <div class="login-card">
+        <h2 class="login-title">온도 모니터링 로그인</h2>
+        <p class="login-desc">
+          스프레드시트 사용자 정보로 로그인합니다.<br />
+          비밀번호가 처음 입력되는 경우 해당 비밀번호로 설정됩니다.
+        </p>
+        <form id="loginForm">
+          <div class="form-group">
+            <label class="form-label" for="loginUsername">아이디</label>
+            <input id="loginUsername" class="input-control" type="text" placeholder="예: admin" required autocomplete="username" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="loginPassword">비밀번호</label>
+            <input id="loginPassword" class="input-control" type="password" placeholder="비밀번호 입력" required autocomplete="current-password" />
+          </div>
+          <button id="loginSubmitBtn" class="btn btn-primary" type="submit">로그인</button>
+          <div id="loginMessage" class="msg-box"></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- 메인 대시보드 -->
+    <main id="dashboardView" class="dashboard">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1>아두이노 실시간 온도 모니터링</h1>
+          <div id="userSessionInfo" class="topbar-sub">접속자: -</div>
+        </div>
+        <div class="topbar-right">
+          <span id="serialBadge" class="badge badge-disconnected">아두이노 미연결</span>
+          <button id="openConnectModalBtn" class="btn btn-connect" type="button">아두이노 연결 창</button>
+          <button id="logoutBtn" class="btn btn-secondary" type="button">로그아웃</button>
+        </div>
+      </header>
+
+      <div id="alertBanner" class="alert-banner" role="alert">
+        <span id="alertBannerText">적정 온도 초과 경고!</span>
+        <button id="dismissAlertBtn" class="btn btn-danger" type="button">확인</button>
+      </div>
+
+      <section class="grid-cards">
+        <!-- 실시간 온도 카드 -->
+        <div class="card">
+          <h2 class="card-title">실시간 감지 온도</h2>
+          <div id="currentTempDisplay" class="temp-readout">--.- °C</div>
+          <span id="tempStatusPill" class="status-pill">대기 중</span>
+          <div id="lastReadingTime" class="meta-line">최근 수신: 없음</div>
+        </div>
+
+        <!-- 적정 온도 설정 카드 -->
+        <div class="card">
+          <h2 class="card-title">적정 온도 설정</h2>
+          <div class="meta-line">현재 설정 기준: <strong id="currentTargetLabel">28.0 °C</strong></div>
+          <form id="targetTempForm" class="inline-form">
+            <input id="targetTempInput" class="input-control" type="number" step="0.1" min="-50" max="150" placeholder="적정 온도 (°C)" required />
+            <button class="btn btn-primary" style="width:auto;" type="submit">저장</button>
+          </form>
+          <div id="targetTempMessage" class="msg-box"></div>
+        </div>
+
+        <!-- 1시간 저장 상태 카드 -->
+        <div class="card">
+          <h2 class="card-title">스프레드시트 저장 (1시간 간격)</h2>
+          <div id="saveCountdownText" class="temp-readout" style="font-size:1.5rem;">대기 중</div>
+          <div id="lastSavedText" class="meta-line">마지막 저장: 기록 없음</div>
+          <div class="meta-line">새로고침(F5)을 눌러도 서버 기준 저장 주기와 적정 온도는 유지됩니다.</div>
+        </div>
+      </section>
+
+      <!-- 1시간 간격 저장 기록 -->
+      <section class="card">
+        <h2 class="card-title">최근 스프레드시트 저장 기록 (1시간 간격)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>저장 시각</th>
+                <th>기록 온도</th>
+                <th>적정 온도</th>
+                <th>상태</th>
+                <th>기록 사용자</th>
+              </tr>
+            </thead>
+            <tbody id="logsTableBody">
+              <tr>
+                <td colspan="5">저장된 기록이 없습니다.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 아두이노 연결 창 모달 -->
+  <div id="connectModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">아두이노 연결 창</h3>
+        <button id="closeConnectModalBtn" class="btn btn-secondary" type="button">닫기</button>
+      </div>
+      <div class="meta-line">
+        USB로 연결된 아두이노 시리얼 포트를 선택하세요. (Chrome / Edge 브라우저 권장)
+      </div>
+      <div class="baud-row">
+        <label class="form-label" for="baudRateSelect" style="margin:0;">통신 속도(Baud):</label>
+        <select id="baudRateSelect" class="input-control" style="max-width:160px;">
+          <option value="9600" selected>9600 bps</option>
+          <option value="115200">115200 bps</option>
+        </select>
+      </div>
+      <div id="previousDeviceHint" class="meta-line">이전 연결 이력: 없음</div>
+      <div id="modalStatusMsg" class="msg-box"></div>
+      <div class="modal-actions">
+        <button id="startSerialBtn" class="btn btn-connect" type="button">포트 선택 및 연결</button>
+        <button id="disconnectSerialBtn" class="btn btn-secondary" type="button">연결 해제</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SESSION_KEY = 'arduino_temp_app_user_v1';
+    const SERIAL_PREF_KEY = 'arduino_temp_serial_pref_v1';
+    const ONE_HOUR_MS = 60 * 60 * 1000;
+
+    let currentUser = '';
+    let targetTemp = 28.0;
+    let latestTemp = null;
+    let nextSaveInMs = 0;
+    let lastSavedEpoch = 0;
+    let isAlertDismissedForCurrentSpike = false;
+
+    let port = null;
+    let reader = null;
+    let keepReading = false;
+    let readLoopPromise = null;
+    let serialBuffer = '';
+
+    const loginView = document.getElementById('loginView');
+    const dashboardView = document.getElementById('dashboardView');
+    const loginForm = document.getElementById('loginForm');
+    const loginUsername = document.getElementById('loginUsername');
+    const loginPassword = document.getElementById('loginPassword');
+    const loginMessage = document.getElementById('loginMessage');
+
+    const userSessionInfo = document.getElementById('userSessionInfo');
+    const serialBadge = document.getElementById('serialBadge');
+    const openConnectModalBtn = document.getElementById('openConnectModalBtn');
+    const logoutBtn = document.getElementById('logoutBtn');
+
+    const connectModal = document.getElementById('connectModal');
+    const closeConnectModalBtn = document.getElementById('closeConnectModalBtn');
+    const baudRateSelect = document.getElementById('baudRateSelect');
+    const previousDeviceHint = document.getElementById('previousDeviceHint');
+    const modalStatusMsg = document.getElementById('modalStatusMsg');
+    const startSerialBtn = document.getElementById('startSerialBtn');
+    const disconnectSerialBtn = document.getElementById('disconnectSerialBtn');
+
+    const currentTempDisplay = document.getElementById('currentTempDisplay');
+    const tempStatusPill = document.getElementById('tempStatusPill');
+    const lastReadingTime = document.getElementById('lastReadingTime');
+
+    const currentTargetLabel = document.getElementById('currentTargetLabel');
+    const targetTempForm = document.getElementById('targetTempForm');
+    const targetTempInput = document.getElementById('targetTempInput');
+    const targetTempMessage = document.getElementById('targetTempMessage');
+
+    const alertBanner = document.getElementById('alertBanner');
+    const alertBannerText = document.getElementById('alertBannerText');
+    const dismissAlertBtn = document.getElementById('dismissAlertBtn');
+
+    const saveCountdownText = document.getElementById('saveCountdownText');
+    const lastSavedText = document.getElementById('lastSavedText');
+    const logsTableBody = document.getElementById('logsTableBody');
+
+    function showLogin() {
+      loginView.style.display = 'flex';
+      dashboardView.style.display = 'none';
+    }
+
+    function showDashboard(username) {
+      currentUser = username;
+      loginView.style.display = 'none';
+      dashboardView.style.display = 'block';
+      userSessionInfo.textContent = '접속자: ' + username;
+      loadServerState();
+      tryAutoReconnectAuthorizedPort();
+    }
+
+    function loadServerState() {
+      google.script.run
+        .withSuccessHandler(function (state) {
+          if (!state) return;
+          targetTemp = Number(state.targetTemp);
+          if (isNaN(targetTemp)) targetTemp = 28.0;
+
+          currentTargetLabel.textContent = targetTemp.toFixed(1) + ' °C';
+          targetTempInput.value = targetTemp.toFixed(1);
+
+          lastSavedEpoch = Number(state.lastSavedEpoch || 0);
+          nextSaveInMs = Number(state.nextSaveInMs || 0);
+
+          if (lastSavedEpoch > 0) {
+            const d = new Date(lastSavedEpoch);
+            lastSavedText.textContent = '마지막 저장: ' + formatDateTime(d);
+          } else {
+            lastSavedText.textContent = '마지막 저장: 기록 없음';
+          }
+
+          if (state.lastArduinoDevice) {
+            previousDeviceHint.textContent = '이전 연결 이력: ' + state.lastArduinoDevice;
+          }
+
+          renderLogsTable(state.recentLogs || []);
+          evaluateTemperatureAlert();
+        })
+        .withFailureHandler(function (err) {
+          console.error(err);
+        })
+        .getAppState();
+    }
+
+    function renderLogsTable(logs) {
+      if (!logs || logs.length === 0) {
+        logsTableBody.innerHTML = '<tr><td colspan="5">저장된 기록이 없습니다.</td></tr>';
+        return;
+      }
+      logsTableBody.innerHTML = logs.map(function (row) {
+        return (
+          '<tr>' +
+          '<td>' + escapeHtml(row.timestamp) + '</td>' +
+          '<td>' + Number(row.temperature).toFixed(2) + ' °C</td>' +
+          '<td>' + Number(row.targetTemp).toFixed(1) + ' °C</td>' +
+          '<td>' + escapeHtml(row.status) + '</td>' +
+          '<td>' + escapeHtml(row.user) + '</td>' +
+          '</tr>'
+        );
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatDateTime(d) {
+      const pad = n => String(n).padStart(2, '0');
+      return (
+        d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' +
+        pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds())
+      );
+    }
+
+    function formatDuration(ms) {
+      const totalSec = Math.max(0, Math.floor(ms / 1000));
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      return String(mins).padStart(2, '0') + '분 ' + String(secs).padStart(2, '0') + '초';
+    }
+
+    function triggerBrowserNotification(tempVal, limitVal) {
+      const msg = '현재 온도 ' + tempVal.toFixed(1) + '°C가 적정 온도(' + limitVal.toFixed(1) + '°C)를 초과했습니다.';
+      if ('Notification' in window) {
+        if (Notification.permission === 'granted') {
+          try {
+            new Notification('온도 초과 경고', { body: msg });
+          } catch (e) {}
+        } else if (Notification.permission !== 'denied') {
+          Notification.requestPermission().then(function (perm) {
+            if (perm === 'granted') {
+              try {
+                new Notification('온도 초과 경고', { body: msg });
+              } catch (e) {}
+            }
+          });
+        }
+      }
+    }
+
+    function evaluateTemperatureAlert() {
+      if (latestTemp === null || isNaN(latestTemp)) return;
+
+      const isOver = latestTemp > targetTemp;
+      currentTempDisplay.classList.toggle('over', isOver);
+      tempStatusPill.classList.toggle('over', isOver);
+
+      if (isOver) {
+        tempStatusPill.textContent = '적정 온도 초과(경고)';
+        alertBannerText.textContent =
+          '경고: 현재 온도 ' + latestTemp.toFixed(1) + '°C가 적정 온도 ' + targetTemp.toFixed(1) + '°C를 초과했습니다!';
+        if (!isAlertDismissedForCurrentSpike) {
+          alertBanner.classList.add('active');
+          triggerBrowserNotification(latestTemp, targetTemp);
+        }
+      } else {
+        isAlertDismissedForCurrentSpike = false;
+        tempStatusPill.textContent = '정상 범위';
+        alertBanner.classList.remove('active');
+      }
+    }
+
+    function handleIncomingTemperature(tempVal) {
+      if (isNaN(tempVal) || tempVal < -60 || tempVal > 160) return;
+
+      latestTemp = Number(tempVal);
+      currentTempDisplay.textContent = latestTemp.toFixed(1) + ' °C';
+      lastReadingTime.textContent = '최근 수신: ' + formatDateTime(new Date());
+
+      evaluateTemperatureAlert();
+      attemptHourlySave(latestTemp);
+    }
+
+    function attemptHourlySave(tempVal) {
+      if (!currentUser) return;
+      const now = Date.now();
+      if (lastSavedEpoch > 0 && (now - lastSavedEpoch) < ONE_HOUR_MS) {
+        return;
+      }
+
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (res && res.ok && res.saved) {
+            lastSavedEpoch = Date.now();
+            nextSaveInMs = ONE_HOUR_MS;
+            lastSavedText.textContent = '마지막 저장: ' + (res.savedAt || formatDateTime(new Date()));
+            loadServerState();
+          } else if (res && typeof res.nextSaveInMs === 'number') {
+            nextSaveInMs = res.nextSaveInMs;
+          }
+        })
+        .withFailureHandler(function (err) {
+          console.error(err);
+        })
+        .recordHourlyTemperature(tempVal, currentUser);
+    }
+
+    function parseSerialLine(line) {
+      const trimmed = String(line || '').trim();
+      if (!trimmed) return;
+
+      const numMatch = trimmed.match(/-?\d+(\.\d+)?/);
+      if (numMatch) {
+        const parsed = parseFloat(numMatch[0]);
+        if (!isNaN(parsed)) {
+          handleIncomingTemperature(parsed);
+        }
+      }
+    }
+
+    async function readSerialLoop() {
+      const decoder = new TextDecoder();
+      while (port && port.readable && keepReading) {
+        reader = port.readable.getReader();
+        try {
+          while (keepReading) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            if (value) {
+              serialBuffer += decoder.decode(value, { stream: true });
+              const lines = serialBuffer.split(/\r?\n/);
+              serialBuffer = lines.pop() || '';
+              for (let i = 0; i < lines.length; i++) {
+                parseSerialLine(lines[i]);
+              }
+            }
+          }
+        } catch (err) {
+          if (keepReading) {
+            modalStatusMsg.textContent = '시리얼 수신 오류: ' + err.message;
+          }
+        } finally {
+          if (reader) {
+            try { reader.releaseLock(); } catch (e) {}
+            reader = null;
+          }
+        }
+      }
+    }
+
+    function setSerialConnectedUI(connected, label) {
+      if (connected) {
+        serialBadge.className = 'badge badge-connected';
+        serialBadge.textContent = '아두이노 연결됨' + (label ? ' (' + label + ')' : '');
+      } else {
+        serialBadge.className = 'badge badge-disconnected';
+        serialBadge.textContent = '아두이노 미연결';
+      }
+    }
+
+    async function connectSelectedPort(selectedPort, baudRate) {
+      await disconnectSerial();
+      port = selectedPort;
+      await port.open({ baudRate: Number(baudRate) || 9600 });
+      keepReading = true;
+      readLoopPromise = readSerialLoop();
+
+      const info = port.getInfo ? port.getInfo() : {};
+      const vidHex = info.usbVendorId ? '0x' + info.usbVendorId.toString(16) : '알 수 없음';
+      const label = 'VID ' + vidHex + ' / ' + baudRate + 'bps';
+
+      try {
+        localStorage.setItem(SERIAL_PREF_KEY, JSON.stringify({
+          baudRate: Number(baudRate) || 9600,
+          usbVendorId: info.usbVendorId || null,
+          usbProductId: info.usbProductId || null,
+          label: label
+        }));
+      } catch (e) {}
+
+      google.script.run.saveArduinoDeviceInfo(label);
+      setSerialConnectedUI(true, label);
+      modalStatusMsg.className = 'msg-box info';
+      modalStatusMsg.textContent = '아두이노와 연결되었습니다.';
+    }
+
+    async function disconnectSerial() {
+      keepReading = false;
+      if (reader) {
+        try { await reader.cancel(); } catch (e) {}
+        try { reader.releaseLock(); } catch (e) {}
+        reader = null;
+      }
+      if (readLoopPromise) {
+        try { await readLoopPromise; } catch (e) {}
+        readLoopPromise = null;
+      }
+      if (port) {
+        try { await port.close(); } catch (e) {}
+        port = null;
+      }
+      setSerialConnectedUI(false, '');
+    }
+
+    async function tryAutoReconnectAuthorizedPort() {
+      if (!('serial' in navigator)) return;
+      try {
+        const rawPref = localStorage.getItem(SERIAL_PREF_KEY);
+        const pref = rawPref ? JSON.parse(rawPref) : null;
+        if (pref && pref.baudRate) {
+          baudRateSelect.value = String(pref.baudRate);
+        }
+        const ports = await navigator.serial.getPorts();
+        if (ports && ports.length > 0) {
+          let matched = ports[0];
+          if (pref && (pref.usbVendorId || pref.usbProductId)) {
+            const found = ports.find(function (p) {
+              const info = p.getInfo ? p.getInfo() : {};
+              return (
+                (!pref.usbVendorId || info.usbVendorId === pref.usbVendorId) &&
+                (!pref.usbProductId || info.usbProductId === pref.usbProductId)
+              );
+            });
+            if (found) matched = found;
+          }
+          await connectSelectedPort(matched, pref && pref.baudRate ? pref.baudRate : Number(baudRateSelect.value));
+        }
+      } catch (e) {
+        console.log('자동 재연결 대기:', e);
+      }
+    }
+
+    loginForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      loginMessage.className = 'msg-box';
+      loginMessage.textContent = '로그인 처리 중...';
+
+      const u = loginUsername.value.trim();
+      const p = loginPassword.value;
+
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (res && res.ok) {
+            loginMessage.className = 'msg-box info';
+            loginMessage.textContent = res.message || '성공';
+            try { sessionStorage.setItem(SESSION_KEY, res.username); } catch (e) {}
+            showDashboard(res.username);
+          } else {
+            loginMessage.className = 'msg-box';
+            loginMessage.textContent = (res && res.message) || '로그인에 실패했습니다.';
+          }
+        })
+        .withFailureHandler(function (err) {
+          loginMessage.className = 'msg-box';
+          loginMessage.textContent = '서버 오류: ' + err.message;
+        })
+        .loginOrRegisterPassword(u, p);
+    });
+
+    logoutBtn.addEventListener('click', async function () {
+      await disconnectSerial();
+      currentUser = '';
+      try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+      loginPassword.value = '';
+      showLogin();
+    });
+
+    openConnectModalBtn.addEventListener('click', function () {
+      modalStatusMsg.className = 'msg-box';
+      modalStatusMsg.textContent = '';
+      connectModal.classList.add('open');
+      connectModal.setAttribute('aria-hidden', 'false');
+    });
+
+    closeConnectModalBtn.addEventListener('click', function () {
+      connectModal.classList.remove('open');
+      connectModal.setAttribute('aria-hidden', 'true');
+    });
+
+    startSerialBtn.addEventListener('click', async function () {
+      if (!('serial' in navigator)) {
+        modalStatusMsg.className = 'msg-box';
+        modalStatusMsg.textContent = '이 브라우저는 Web Serial API를 지원하지 않습니다. Chrome 또는 Edge를 사용해주세요.';
+        return;
+      }
+      try {
+        modalStatusMsg.className = 'msg-box';
+        modalStatusMsg.textContent = '포트 선택 창을 여는 중...';
+        const selectedPort = await navigator.serial.requestPort();
+        await connectSelectedPort(selectedPort, Number(baudRateSelect.value));
+        connectModal.classList.remove('open');
+        connectModal.setAttribute('aria-hidden', 'true');
+      } catch (err) {
+        modalStatusMsg.className = 'msg-box';
+        modalStatusMsg.textContent = '연결 취소 또는 오류: ' + err.message;
+      }
+    });
+
+    disconnectSerialBtn.addEventListener('click', async function () {
+      await disconnectSerial();
+      modalStatusMsg.className = 'msg-box info';
+      modalStatusMsg.textContent = '연결이 해제되었습니다.';
+    });
+
+    targetTempForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      targetTempMessage.className = 'msg-box';
+      targetTempMessage.textContent = '저장 중...';
+
+      const val = parseFloat(targetTempInput.value);
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (res && res.ok) {
+            targetTemp = Number(res.targetTemp);
+            currentTargetLabel.textContent = targetTemp.toFixed(1) + ' °C';
+            targetTempMessage.className = 'msg-box info';
+            targetTempMessage.textContent = res.message;
+            evaluateTemperatureAlert();
+          } else {
+            targetTempMessage.className = 'msg-box';
+            targetTempMessage.textContent = (res && res.message) || '저장에 실패했습니다.';
+          }
+        })
+        .withFailureHandler(function (err) {
+          targetTempMessage.className = 'msg-box';
+          targetTempMessage.textContent = '오류: ' + err.message;
+        })
+        .updateTargetTemp(val, currentUser);
+    });
+
+    dismissAlertBtn.addEventListener('click', function () {
+      isAlertDismissedForCurrentSpike = true;
+      alertBanner.classList.remove('active');
+    });
+
+    setInterval(function () {
+      if (dashboardView.style.display !== 'block') return;
+      if (lastSavedEpoch <= 0) {
+        saveCountdownText.textContent = '즉시 저장 가능';
+        return;
+      }
+      const remaining = Math.max(0, ONE_HOUR_MS - (Date.now() - lastSavedEpoch));
+      saveCountdownText.textContent = remaining === 0 ? '저장 대기 중' : formatDuration(remaining);
+    }, 1000);
+
+    (function init() {
+      let savedUser = '';
+      try { savedUser = sessionStorage.getItem(SESSION_KEY) || ''; } catch (e) {}
+      if (savedUser) {
+        showDashboard(savedUser);
+      } else {
+        showLogin();
+      }
+    })();
+  </script>
+</body>
+</html>
